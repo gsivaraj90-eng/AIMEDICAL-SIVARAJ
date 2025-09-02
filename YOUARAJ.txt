@@ -1,0 +1,39 @@
+import streamlit as st
+import requests
+
+st.title("💊 Drug Interaction Analyzer")
+
+age = st.number_input("Enter Age", min_value=0, max_value=120, value=30)
+drugs_input = st.text_input("Enter drugs (comma-separated)", "aspirin, warfarin")
+
+if st.button("Analyze"):
+    drugs = [d.strip() for d in drugs_input.split(",")]
+    payload = {
+        "age": age,
+        "drugs": drugs
+    }
+
+    response = requests.post("http://localhost:8000/analyze", json=payload)
+
+    if response.status_code == 200:
+        data = response.json()
+        st.subheader("📋 Dosage Recommendations")
+        for drug, dose in data["dosages"].items():
+            st.write(f"**{drug.title()}**: {dose}")
+
+        st.subheader("⚠️ Drug Interactions")
+        if data["interactions"]:
+            for i1, i2 in data["interactions"]:
+                st.warning(f"Interaction between **{i1}** and **{i2}**")
+        else:
+            st.success("No known interactions found.")
+
+        st.subheader("✅ Safe Alternatives")
+        if data["safe_alternatives"]:
+            for alt in data["safe_alternatives"]:
+                for drug, options in alt.items():
+                    st.write(f"Alternatives for **{drug}**: {', '.join(options)}")
+        else:
+            st.write("No alternatives needed.")
+    else:
+        st.error("Error connecting to backend.")
